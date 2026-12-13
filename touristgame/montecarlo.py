@@ -1,6 +1,6 @@
 """Run the Monte Carlo simulation of the sharing economy trust game."""
 
-from copy import copy
+from copy import deepcopy
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -15,6 +15,8 @@ from touristgame.agents import MAX_REPUTATION, MIN_REPUTATION, Strategy
 from touristgame.game import PayoffMatrix, SquareLatticeNetwork
 
 STRATEGIES: tuple[Strategy, ...] = ("TP", "TC", "UP", "UC")
+# replace with your real strategy labels for plotting
+STRATEGY_CODES = {"TP": 0, "TC": 1, "UP": 2, "UC": 3}
 
 # Scenario 1: Equal proportions of the four strategies
 # Scenario 2: More consumers than providers
@@ -40,11 +42,15 @@ class MonteCarloSimulation:
         reputation_threshold: int = 2,
         max_steps: int = 10000,
         snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999),
+        n_target_agents: int = 0,
+        ext_agents_per_tgt_agent: int = 0,
     ) -> None:
         self.network = SquareLatticeNetwork(size)
         self.payoff_matrix = PayoffMatrix(reputation_threshold)
         self.agents = [agent for row in self.network.grid for agent in row]
         self.initial_proportions = SCENARIOS[scenario]
+        self.n_target_agents: int = n_target_agents
+        self.ext_agents_per_tgt_agent: int = ext_agents_per_tgt_agent
 
         self.max_steps = max_steps
         self.history: list[dict[str, float]] = []
@@ -65,6 +71,14 @@ class MonteCarloSimulation:
             )
         self.history.clear()
 
+    def add_payoffs_from_external_agents(self, agent: "Agent") -> None:
+        """Add payoffs from the interactions with external agents to the internal agents' wealth."""
+        external_agents = [
+            Agent(location=(-1, -1), initial_strategy="TC")
+            for _ in range(self.ext_agents_per_tgt_agent)
+        ]
+        agent.update_wealth(external_agents, self.payoff_matrix)
+
     def update_agent_payoffs(self, agent: "Agent") -> None:
         """Play a round for a single agent."""
         neighbors = self.network.get_neighbors(agent)
@@ -83,7 +97,12 @@ class MonteCarloSimulation:
     def play_round(self) -> None:
         """Each agent plays its four neighbors and stores its summed payoff."""
         # Copy network to be able to get neighbor strategy from the last timestep.
-        previous_network = copy(self.network)
+        previous_network = deepcopy(self.network)
+        if self.n_target_agents != 0:
+            self.target_agents = self.network.sample_target_agents(self.n_target_agents)
+            for tgt_agent in self.target_agents:
+                self.add_payoffs_from_external_agents(tgt_agent)
+
         for agent in self.agents:
             # Step 3: Game Initiation
             self.update_agent_payoffs(agent)
@@ -124,7 +143,10 @@ class MonteCarloSimulation:
         """Convert the snapshots of the simulation to a numpy array."""
         snapshots_matrix = np.array(
             [
-                [agent.current_strategy for row in snapshot.grid for agent in row]
+                [
+                    [STRATEGY_CODES[agent.current_strategy] for agent in row]
+                    for row in snapshot.grid
+                ]
                 for snapshot in self.snapshots
             ]
         )
@@ -135,13 +157,12 @@ class MonteCarloSimulation:
     ) -> list[SquareLatticeNetwork]:
         """Run the Monte Carlo simulation until strategy counts and total wealth stabilize."""
         self.initialize()
-        snapshots: list[SquareLatticeNetwork] = []
         self.save_current_state()
 
         for step in tqdm(range(self.max_steps), position=progress_bar_position):
             self.play_round()
             self.save_current_state()
-            if step == self.snapshot_steps:
-                snapshot_network = copy(self.network)
-                snapshots.append(snapshot_network)
-        return snapshots
+            if step in self.snapshot_steps:
+                snapshot_network = deepcopy(self.network)
+                self.snapshots.append(snapshot_network)
+        return self.snapshots
