@@ -22,11 +22,11 @@ STRATEGIES: tuple[Strategy, ...] = ("TP", "TC", "UP", "UC")
 # Scenario 4: More untrustworthy than trustworthy
 # Scenario 5: More trustworthy than untrustworthy
 SCENARIOS: dict[str, dict[Strategy, float]] = {
-    "scenario1": {"TP": 0.25, "TC": 0.25, "UP": 0.25, "UC": 0.25},
-    "scenario2": {"TP": 0.05, "TC": 0.45, "UP": 0.05, "UC": 0.45},
-    "scenario3": {"TP": 0.45, "TC": 0.05, "UP": 0.45, "UC": 0.05},
-    "scenario4": {"TP": 0.05, "TC": 0.05, "UP": 0.45, "UC": 0.45},
-    "scenario5": {"TP": 0.45, "TC": 0.45, "UP": 0.05, "UC": 0.05},
+    "equal": {"TP": 0.25, "TC": 0.25, "UP": 0.25, "UC": 0.25},
+    "consumer-dominant": {"TP": 0.05, "TC": 0.45, "UP": 0.05, "UC": 0.45},
+    "provider-dominant": {"TP": 0.45, "TC": 0.05, "UP": 0.45, "UC": 0.05},
+    "untrustworthy-dominant": {"TP": 0.05, "TC": 0.05, "UP": 0.45, "UC": 0.45},
+    "trustworthy-dominant": {"TP": 0.45, "TC": 0.45, "UP": 0.05, "UC": 0.05},
 }
 
 

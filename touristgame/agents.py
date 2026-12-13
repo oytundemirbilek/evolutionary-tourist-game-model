@@ -85,3 +85,6 @@ class ExternalAgent:
 
     def __init__(self, initial_strategy: Strategy = "TC") -> None:
         self.strategy = initial_strategy
+
+    def update_strategy(self, new_strategy: Strategy) -> None:
+        """Update the external agent's strategy."""
