@@ -25,7 +25,11 @@ class SquareLatticeNetwork:
     def __init__(self, size: int = 100) -> None:
         self.size = size  # L
         self.grid: list[list[Agent]] = [
-            [Agent(location=(row, col)) for col in range(size)] for row in range(size)
+            [
+                Agent(location=(row, col), initial_reputation=np.random.randint(0, 21))
+                for col in range(size)
+            ]
+            for row in range(size)
         ]
 
     def get_agent(self, location: tuple[int, int]) -> Agent:
