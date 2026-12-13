@@ -1,13 +1,12 @@
 """Main entrypoint for the Tourist Game simulation."""
 
 import multiprocessing
+import os
 
 import numpy as np
 import pandas as pd
-from matplotlib.figure import Figure
 
 from touristgame.montecarlo import MonteCarloSimulation
-from touristgame.plotting import plot_history, plot_network_snapshot
 
 # the reputation threshold Z is set to 2, 6, and 12
 
@@ -22,6 +21,8 @@ class Experiment(multiprocessing.Process):
         reputation_threshold: int,
         max_steps: int = 10000,
         network_size: int = 100,
+        snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999),
+        results_dir: str = "results",
     ) -> None:
         super().__init__()
         self.p_id = p_id
@@ -29,19 +30,11 @@ class Experiment(multiprocessing.Process):
         self.reputation_threshold = reputation_threshold
         self.max_steps = max_steps
         self.network_size = network_size
+        self.snapshot_steps = snapshot_steps
         self.history_df: pd.DataFrame
         self.snapshot_matrix: np.ndarray
-        self.history_fig: Figure
-        self.snapshot_figs: list[Figure] = []
 
-    def plot_history(self) -> None:
-        """Plot the history of the simulation."""
-        self.history_fig = plot_history(self.history_df)
-
-    def plot_network_snapshots(self) -> None:
-        """Plot the taken snapshots of the network."""
-        for i in range(self.snapshot_matrix.shape[0]):
-            self.snapshot_figs.append(plot_network_snapshot(self.snapshot_matrix[i]))
+        self.results_dir = results_dir
 
     def run(self) -> None:
         """Run the Monte Carlo simulation for the given parameters."""
@@ -50,7 +43,7 @@ class Experiment(multiprocessing.Process):
             scenario=self.scenario,
             reputation_threshold=self.reputation_threshold,
             max_steps=self.max_steps,
-            snapshot_steps=(9, 29, 99, 9999),
+            snapshot_steps=self.snapshot_steps,
         )
         # evolution process of different strategies over time steps t = 10, 30, 100, and 10,000
 
@@ -58,16 +51,21 @@ class Experiment(multiprocessing.Process):
         simulator.run(self.p_id)
         self.history_df = simulator.history_to_dataframe()
         self.snapshot_matrix = simulator.snapshots_to_matrix()
-        self.plot_history()
-        self.plot_network_snapshots()
-        # np.save(
-        #     f"results/simulation_snapshots_{self.scenario}_Z{self.reputation_threshold}.npy",
-        #     snapshot_matrix,
-        # )
-        # history_df.to_csv(
-        #     f"results/simulation_history_{self.scenario}_Z{self.reputation_threshold}.csv",
-        #     index=True,
-        # )
+
+        np.save(
+            os.path.join(
+                self.results_dir,
+                f"simulation_snapshots_{self.scenario}_Z{self.reputation_threshold}.npy",
+            ),
+            self.snapshot_matrix,
+        )
+        self.history_df.to_csv(
+            os.path.join(
+                self.results_dir,
+                f"simulation_history_{self.scenario}_Z{self.reputation_threshold}.csv",
+            ),
+            index=True,
+        )
         # history_df = pd.read_csv(
         #     "simulation_history_scenario1.csv", index_col=0
         # )  # index is the step
