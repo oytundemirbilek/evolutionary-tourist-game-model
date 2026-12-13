@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
-    from game import PayoffMatrix
+    from touristgame.game import PayoffMatrix
 
 import numpy as np
 

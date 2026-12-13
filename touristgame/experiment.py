@@ -21,6 +21,8 @@ class Experiment(multiprocessing.Process):
         reputation_threshold: int,
         max_steps: int = 10000,
         network_size: int = 100,
+        n_target_agents: int = 0,
+        ext_agents_per_tgt_agent: int = 0,
         snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999),
         results_dir: str = "results",
     ) -> None:
@@ -30,6 +32,8 @@ class Experiment(multiprocessing.Process):
         self.reputation_threshold = reputation_threshold
         self.max_steps = max_steps
         self.network_size = network_size
+        self.n_target_agents = n_target_agents
+        self.ext_agents_per_tgt_agent = ext_agents_per_tgt_agent
         self.snapshot_steps = snapshot_steps
         self.history_df: pd.DataFrame
         self.snapshot_matrix: np.ndarray
@@ -44,6 +48,8 @@ class Experiment(multiprocessing.Process):
             reputation_threshold=self.reputation_threshold,
             max_steps=self.max_steps,
             snapshot_steps=self.snapshot_steps,
+            n_target_agents=self.n_target_agents,
+            ext_agents_per_tgt_agent=self.ext_agents_per_tgt_agent,
         )
         # evolution process of different strategies over time steps t = 10, 30, 100, and 10,000
 

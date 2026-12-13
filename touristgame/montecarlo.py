@@ -1,17 +1,12 @@
 """Run the Monte Carlo simulation of the sharing economy trust game."""
 
 from copy import deepcopy
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from touristgame.agents import Agent
-
 
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
+from tqdm import tqdm  # type: ignore[import-untyped]
 
-from touristgame.agents import MAX_REPUTATION, MIN_REPUTATION, Strategy
+from touristgame.agents import MAX_REPUTATION, MIN_REPUTATION, Agent, Strategy
 from touristgame.game import PayoffMatrix, SquareLatticeNetwork
 
 STRATEGIES: tuple[Strategy, ...] = ("TP", "TC", "UP", "UC")

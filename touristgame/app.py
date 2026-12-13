@@ -30,7 +30,7 @@ class EvolutionaryTouristGameWebPage:
         self.network_size: int
         self.max_steps: int
         self.ext_agents_per_tgt_agent: int
-        self.n_tgt_agents: int
+        self.n_target_agents: int
         self.z_values: list[int] = [2, 6, 10, 14, 18]
         self.snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999)
 
@@ -87,6 +87,8 @@ class EvolutionaryTouristGameWebPage:
                     z,
                     self.max_steps,
                     self.network_size,
+                    self.n_target_agents,
+                    self.ext_agents_per_tgt_agent,
                     self.snapshot_steps,
                     results_dir,
                 )
@@ -123,17 +125,17 @@ class EvolutionaryTouristGameWebPage:
         )
         self.ext_agents_per_tgt_agent = column5.number_input(
             "External agents per target agent",
-            min_value=1,
+            min_value=0,
             max_value=10,
-            value=3,
+            value=5,
             step=1,
             width=300,
         )
-        self.n_tgt_agents = column6.number_input(
+        self.n_target_agents = column6.number_input(
             "Number of target agents",
-            min_value=1,
-            max_value=100,
-            value=10,
+            min_value=0,
+            max_value=1000,
+            value=100,
             step=1,
             width=300,
         )
