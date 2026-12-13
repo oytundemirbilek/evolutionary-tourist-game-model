@@ -23,6 +23,7 @@ class Experiment(multiprocessing.Process):
         network_size: int = 100,
         n_target_agents: int = 0,
         ext_agents_per_tgt_agent: int = 0,
+        target_agent_selection_period: int = 1,
         snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999),
         results_dir: str = "results",
     ) -> None:
@@ -34,6 +35,7 @@ class Experiment(multiprocessing.Process):
         self.network_size = network_size
         self.n_target_agents = n_target_agents
         self.ext_agents_per_tgt_agent = ext_agents_per_tgt_agent
+        self.target_agent_selection_period = target_agent_selection_period
         self.snapshot_steps = snapshot_steps
         self.history_df: pd.DataFrame
         self.snapshot_matrix: np.ndarray
@@ -50,6 +52,7 @@ class Experiment(multiprocessing.Process):
             snapshot_steps=self.snapshot_steps,
             n_target_agents=self.n_target_agents,
             ext_agents_per_tgt_agent=self.ext_agents_per_tgt_agent,
+            target_agent_selection_period=self.target_agent_selection_period,
         )
         # evolution process of different strategies over time steps t = 10, 30, 100, and 10,000
 

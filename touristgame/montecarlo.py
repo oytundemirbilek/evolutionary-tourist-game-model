@@ -39,6 +39,7 @@ class MonteCarloSimulation:
         snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999),
         n_target_agents: int = 0,
         ext_agents_per_tgt_agent: int = 0,
+        target_agent_selection_period: int = 1,
     ) -> None:
         self.network = SquareLatticeNetwork(size)
         self.payoff_matrix = PayoffMatrix(reputation_threshold)
@@ -46,6 +47,7 @@ class MonteCarloSimulation:
         self.initial_proportions = SCENARIOS[scenario]
         self.n_target_agents: int = n_target_agents
         self.ext_agents_per_tgt_agent: int = ext_agents_per_tgt_agent
+        self.target_agent_selection_period: int = target_agent_selection_period
 
         self.max_steps = max_steps
         self.history: list[dict[str, float]] = []
@@ -94,7 +96,10 @@ class MonteCarloSimulation:
         # Copy network to be able to get neighbor strategy from the last timestep.
         previous_network = deepcopy(self.network)
         if self.n_target_agents != 0:
-            self.target_agents = self.network.sample_target_agents(self.n_target_agents)
+            if len(self.history) % self.target_agent_selection_period == 0:
+                self.target_agents = self.network.sample_target_agents(
+                    self.n_target_agents
+                )
             for tgt_agent in self.target_agents:
                 self.add_payoffs_from_external_agents(tgt_agent)
 
@@ -152,7 +157,6 @@ class MonteCarloSimulation:
     ) -> list[SquareLatticeNetwork]:
         """Run the Monte Carlo simulation until strategy counts and total wealth stabilize."""
         self.initialize()
-        self.save_current_state()
 
         for step in tqdm(range(self.max_steps), position=progress_bar_position):
             self.play_round()

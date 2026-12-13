@@ -2,12 +2,13 @@
 
 import os
 import traceback
+import zipfile
+from io import BytesIO
 from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 import streamlit as st
-from matplotlib.figure import Figure
 
 from touristgame.experiment import Experiment
 from touristgame.montecarlo import SCENARIOS
@@ -18,6 +19,8 @@ SESSION_RESULT_KEYS = (
     "history_figures",
     "network_snapshots",
     "network_snapshot_figures",
+    "results_zip_name",
+    "results_zip",
 )
 
 
@@ -31,7 +34,8 @@ class EvolutionaryTouristGameWebPage:
         self.max_steps: int
         self.ext_agents_per_tgt_agent: int
         self.n_target_agents: int
-        self.z_values: list[int] = [2, 6, 10, 14, 18]
+        self.target_agent_selection_period: int
+        self.z_values: list[int] = [2, 4, 6, 8, 10]
         self.snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999)
 
     def check_assign_snapshots_steps(self) -> None:
@@ -89,6 +93,7 @@ class EvolutionaryTouristGameWebPage:
                     self.network_size,
                     self.n_target_agents,
                     self.ext_agents_per_tgt_agent,
+                    self.target_agent_selection_period,
                     self.snapshot_steps,
                     results_dir,
                 )
@@ -103,7 +108,7 @@ class EvolutionaryTouristGameWebPage:
     def render_inputs(self) -> None:
         """Create input fields for simulation parameters."""
         column1, column2, column3, column4 = st.columns(4, vertical_alignment="bottom")
-        column5, column6, _, _ = st.columns(4, vertical_alignment="bottom")
+        column5, column6, column7, _ = st.columns(4, vertical_alignment="bottom")
 
         self.scenario = column1.selectbox(
             "Select scenario", options=list(SCENARIOS.keys()), key="scenario_selection"
@@ -126,7 +131,7 @@ class EvolutionaryTouristGameWebPage:
         self.ext_agents_per_tgt_agent = column5.number_input(
             "External agents per target agent",
             min_value=0,
-            max_value=10,
+            max_value=100,
             value=5,
             step=1,
             width=300,
@@ -134,16 +139,42 @@ class EvolutionaryTouristGameWebPage:
         self.n_target_agents = column6.number_input(
             "Number of target agents",
             min_value=0,
-            max_value=1000,
+            max_value=self.network_size * self.network_size,
             value=100,
+            step=1,
+            width=300,
+        )
+        self.target_agent_selection_period = column7.number_input(
+            "Target agent selection period",
+            min_value=1,
+            max_value=self.max_steps,
+            value=1,
             step=1,
             width=300,
         )
         # self.first_organism = column2.text_input("", width=300)
 
+    def build_results_zip(self, file_prefix: str) -> BytesIO:
+        """Offer all shown plots as one ZIP file of PNG images."""
+        named_figures = {
+            f"history_{file_prefix}.png": st.session_state["history_figures"]
+        }
+        for step, snapshot_fig in zip(
+            self.snapshot_steps, st.session_state["network_snapshot_figures"].values()
+        ):
+            named_figures[f"snapshot_{file_prefix}_t{step + 1}.png"] = snapshot_fig
+
+        zip_buffer = BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w") as zip_file:
+            for file_name, figure in named_figures.items():
+                image_buffer = BytesIO()
+                figure.savefig(image_buffer, format="png", dpi=300, bbox_inches="tight")
+                zip_file.writestr(file_name, image_buffer.getvalue())
+        return zip_buffer
+
     def render_buttons(self) -> None:
         """Create buttons for each task and handle their click events."""
-        button1, button2, button3, _ = st.columns(4)
+        button1, button2, button3, button4 = st.columns(4)
         if button1.button("Run Simulation"):
             try:
                 self.run_experiment()
@@ -156,6 +187,10 @@ class EvolutionaryTouristGameWebPage:
                 self.plot_history()
                 self.plot_network_snapshots()
                 st.success("Results are successfully plotted.")
+                file_prefix = f"{self.scenario}_Z{self.show_results_for_z}"
+                st.session_state["results_zip"] = self.build_results_zip(file_prefix)
+                st.session_state["results_zip_name"] = f"results_{file_prefix}.zip"
+                st.success("Results are successfully built as zip.")
             except Exception as e:
                 traceback.print_exc()
                 st.error(f"Plotting results is failed: {type(e).__name__}")
@@ -166,6 +201,15 @@ class EvolutionaryTouristGameWebPage:
             except Exception as e:
                 traceback.print_exc()
                 st.error(f"Clear all failed: {type(e).__name__}")
+
+        button4.download_button(
+            label="Download plots",
+            data=st.session_state.get("results_zip", b""),
+            file_name=st.session_state.get("results_zip_name", "results.zip"),
+            mime="application/zip",
+            on_click="ignore",
+            disabled="results_zip" not in st.session_state,
+        )
 
     def render_results(self) -> None:
         """Show the results of the Monte-Carlo simulation in a user-friendly format."""
