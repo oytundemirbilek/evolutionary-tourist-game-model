@@ -78,13 +78,3 @@ class Agent:
         # is total wealth already accumulated when calculating payoff, or should it be accumulated over time?
         self.current_wealth = total_wealth
         # self.current_wealth += total_wealth
-
-
-class ExternalAgent:
-    """Represent an external agent in the game."""
-
-    def __init__(self, initial_strategy: Strategy = "TC") -> None:
-        self.strategy = initial_strategy
-
-    def update_strategy(self, new_strategy: Strategy) -> None:
-        """Update the external agent's strategy."""

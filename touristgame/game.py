@@ -2,11 +2,13 @@
 
 from typing import Literal
 
+import numpy as np
+
 from touristgame.agents import Agent
 
 Strategy = Literal["TP", "TC", "UP", "UC"]
 # 2B > T > B > S > X
-benefit, sucker_payoff, temptation, provider_opportunism = 25, 20, 40, 10
+benefit, sucker_payoff, temptation, provider_opportunism = 25, 10, 40, 30
 BASE_PAYOFF: dict[tuple[Strategy, Strategy], tuple[float, float]] = {
     ("TP", "TC"): (benefit, benefit),
     ("TP", "UC"): (-sucker_payoff, temptation),
@@ -37,6 +39,15 @@ class SquareLatticeNetwork:
         return [
             self.grid[(row + row_step) % self.size][(col + col_step) % self.size]
             for row_step, col_step in self.NEIGHBOR_OFFSETS
+        ]
+
+    def sample_target_agents(self, n_target_agents: int) -> list[Agent]:
+        """Pick distinct random agents from the lattice to interact with external agents."""
+        flat_indices = np.random.choice(
+            self.size * self.size, size=n_target_agents, replace=False
+        )
+        return [
+            self.grid[index // self.size][index % self.size] for index in flat_indices
         ]
 
 
