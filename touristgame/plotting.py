@@ -3,9 +3,12 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.colors import ListedColormap
 from matplotlib.figure import Figure
 
 PLAYER_COLUMNS = ["n_players_tp", "n_players_uc", "n_players_tc", "n_players_up"]
+# STRATEGY_CODES = {"TP": 0, "TC": 1, "UP": 2, "UC": 3}
+STRATEGY_COLORS = ["tab:blue", "tab:green", "tab:red", "tab:orange"]
 
 
 def plot_history(
@@ -30,7 +33,13 @@ def plot_network_snapshot(
 ) -> Figure:
     """Plot a snapshot of the network."""
     figure, ax = plt.subplots(figsize=(6, 6))
-    ax.imshow(snapshot, cmap="viridis", interpolation="nearest")
+    ax.imshow(
+        snapshot,
+        cmap=ListedColormap(STRATEGY_COLORS),
+        vmin=-0.5,
+        vmax=len(STRATEGY_COLORS) - 0.5,
+        interpolation="nearest",
+    )
     ax.set_title("Network Snapshot")
     # ax.set_xlabel("Column")
     # ax.set_ylabel("Row")
