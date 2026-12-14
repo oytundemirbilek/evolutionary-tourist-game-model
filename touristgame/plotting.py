@@ -16,8 +16,12 @@ def plot_history(
 ) -> Figure:
     """Plot the history of the simulation."""
     figure, (count_axes, wealth_axes) = plt.subplots(2, 1, sharex=True, figsize=(10, 6))
-    history[PLAYER_COLUMNS].plot(ax=count_axes, ylabel="Number of players", logx=True)
-    history["total_wealth"].plot(ax=wealth_axes, ylabel="Total wealth", logx=True)
+    history[PLAYER_COLUMNS].plot(ax=count_axes, ylabel="Number of players")
+    history["total_wealth"].plot(ax=wealth_axes, ylabel="Total wealth")
+    count_axes.set_xscale("symlog", linthresh=1)
+    wealth_axes.set_xscale("symlog", linthresh=1)
+    count_axes.set_xlim(left=0)
+    wealth_axes.set_xlim(left=0)
     figure.tight_layout()
     if save_file_name:
         figure.savefig(save_file_name, dpi=300)
