@@ -33,6 +33,7 @@ dependencies = [
     "matplotlib",
     "seaborn",
     "streamlit",
+    "tqdm",
 ]
 
 [project.scripts]
