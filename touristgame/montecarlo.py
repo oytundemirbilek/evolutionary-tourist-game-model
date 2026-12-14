@@ -33,7 +33,7 @@ class MonteCarloSimulation:
     def __init__(
         self,
         size: int = 100,
-        scenario: str = "scenario1",
+        scenario: str = "equal",
         reputation_threshold: int = 2,
         max_steps: int = 10000,
         snapshot_steps: tuple[int, ...] = (9, 29, 99, 9999),
@@ -106,6 +106,7 @@ class MonteCarloSimulation:
         for agent in self.agents:
             # Step 3: Game Initiation
             self.update_agent_payoffs(agent)
+        for agent in self.agents:
             # Step 4: Strategy update
             self.update_agent_strategy(agent, previous_network)
 

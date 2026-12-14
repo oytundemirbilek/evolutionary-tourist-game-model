@@ -62,18 +62,13 @@ class Agent:
         """Set the agent's net wealth from its interactions with its neighbors (Eq. 1)."""
         total_wealth = 0.0
         for neighbor in neighbors:
-            if self.current_strategy in PROVIDER_STRATEGIES:
-                strategy1, strategy2 = self.current_strategy, neighbor.current_strategy
-                own_index = 0
-            else:
-                strategy1, strategy2 = neighbor.current_strategy, self.current_strategy
-                own_index = 1
+            strategy1, strategy2 = self.current_strategy, neighbor.current_strategy
             payoffs = payoff_matrix.get_payoff(
                 strategy1, strategy2, self.current_reputation
             )
 
             if payoffs is not None:
-                total_wealth += payoffs[own_index]
+                total_wealth += payoffs[0]
 
         # is total wealth already accumulated when calculating payoff, or should it be accumulated over time?
         self.current_wealth = total_wealth

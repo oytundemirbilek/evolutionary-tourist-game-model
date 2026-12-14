@@ -4,16 +4,33 @@ from typing import Literal
 
 import numpy as np
 
-from touristgame.agents import Agent
+from touristgame.agents import MAX_REPUTATION, Agent
 
 Strategy = Literal["TP", "TC", "UP", "UC"]
 # 2B > T > B > S > X
-benefit, sucker_payoff, temptation, provider_opportunism = 25, 10, 40, 30
+benefit, temptation, sucker_payoff, explotitation, damage = 60, 70, 10, 30, 40
+GAIN_PROVIDER, GAIN_CONSUMER, INSURANCE = 8, 28, 5
 BASE_PAYOFF: dict[tuple[Strategy, Strategy], tuple[float, float]] = {
     ("TP", "TC"): (benefit, benefit),
-    ("TP", "UC"): (-sucker_payoff, temptation),
-    ("UP", "TC"): (provider_opportunism, -provider_opportunism),
-    ("UP", "UC"): (provider_opportunism, -provider_opportunism),
+    ("TP", "UC"): (benefit - damage, benefit + explotitation),
+    ("UP", "TC"): (temptation, sucker_payoff),
+    ("UP", "UC"): (temptation - damage, sucker_payoff + explotitation),
+    ("TC", "TP"): (benefit, benefit),
+    ("TC", "UP"): (sucker_payoff, temptation),
+    ("UC", "TP"): (benefit + explotitation, benefit - damage),
+    ("UC", "UP"): (sucker_payoff + explotitation, temptation - damage),
+}
+REPUTATION_PAYOFFS: dict[
+    tuple[Strategy, Strategy], tuple[tuple[str, float], tuple[str, float]]
+] = {
+    ("TP", "TC"): (("gain", GAIN_PROVIDER), ("gain", GAIN_CONSUMER)),
+    ("TP", "UC"): (("insurance", INSURANCE), ("gain", GAIN_CONSUMER)),
+    ("UP", "TC"): (("gain", GAIN_PROVIDER), ("insurance", INSURANCE)),
+    ("UP", "UC"): (("insurance", INSURANCE), ("insurance", INSURANCE)),
+    ("TC", "TP"): (("gain", GAIN_CONSUMER), ("gain", GAIN_PROVIDER)),
+    ("TC", "UP"): (("insurance", INSURANCE), ("gain", GAIN_PROVIDER)),
+    ("UC", "TP"): (("gain", GAIN_CONSUMER), ("insurance", INSURANCE)),
+    ("UC", "UP"): (("insurance", INSURANCE), ("insurance", INSURANCE)),
 }
 
 
@@ -62,12 +79,13 @@ class PayoffMatrix:
 
         self.reputation_threshold = reputation_threshold  # Z
         self.base_matrix = BASE_PAYOFF
+        self.rep_matrix = REPUTATION_PAYOFFS
 
     def calculate_reputation_multiplier(self, reputation_score: float) -> float:
         """Calculate the reputation multipleier based on reputation score and threshold."""
-        return (
-            reputation_score - self.reputation_threshold
-        ) / self.reputation_threshold
+        return (reputation_score - self.reputation_threshold) / (
+            MAX_REPUTATION - self.reputation_threshold
+        )
 
     def get_payoff(
         self, strategy1: Strategy, strategy2: Strategy, reputation_score: float
@@ -76,8 +94,23 @@ class PayoffMatrix:
         # (R - Z) / Z
         multiplier = self.calculate_reputation_multiplier(reputation_score)
         scores = self.base_matrix.get((strategy1, strategy2))
+        rep_terms = self.rep_matrix.get((strategy1, strategy2))
         if scores is None:
             # provider–provider, consumer–consumer interactions are invalid, so returns None
             return None
+        if rep_terms is None:
+            return None
         score1, score2 = scores
-        return score1 * abs(score1) * multiplier, score2 * abs(score2) * multiplier
+        rep_term1, rep_term2 = rep_terms
+        rep_name1, rep_score1 = rep_term1
+        rep_name2, rep_score2 = rep_term2
+        if rep_name1 == "insurance":
+            rep_multiplier1 = max(0, rep_score1 * multiplier)
+        else:
+            rep_multiplier1 = rep_score1 * multiplier
+
+        if rep_name2 == "insurance":
+            rep_multiplier2 = max(0, rep_score2 * multiplier)
+        else:
+            rep_multiplier2 = rep_score2 * multiplier
+        return score1 + rep_multiplier1, score2 + rep_multiplier2
